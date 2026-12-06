@@ -65,9 +65,7 @@ VoxFlow AI is an AI receptionist, deterministic appointment booking engine, Twil
 
 ```text
 VoxFlowAI/
-├── .github/
-│   ├── dependabot.yml              # Weekly automated Python, npm, and GitHub Actions dependency updates
-│   └── workflows/ci.yml            # Automated pytest, Bandit, pip-audit, Vite build, npm audit & Gitleaks CI
+├── .github/workflows/ci.yml        # Automated pytest, Bandit, pip-audit, Vite build, npm audit & Gitleaks CI
 ├── docs/screenshots/               # Sanitized UI previews (synthetic data only)
 ├── backend/
 │   ├── app/
@@ -194,7 +192,8 @@ See [SECURITY.md](SECURITY.md) for the full security architecture.
 
 ## License & Third-Party Compatibility
 
-Released under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the complete dependency, AI model (`qwen2.5:7b` Apache-2.0, `faster-whisper-base.en` MIT), font (`SIL OFL-1.1`), and PyAV/FFmpeg (`av.libs`) binary redistribution notices.
+Released under the [MIT License](LICENSE).
 
 - **Backend Python Packages (`backend/requirements.txt`):** All 15 direct packages (`MIT`, `BSD-3-Clause`, `Apache-2.0`) and 65 installed environment packages are MIT-compatible for source distribution (`certifi` and dual-licensed `tqdm` use `MPL-2.0`). *Binary Redistribution Note:* transitive package `av` (`BSD-3-Clause` Python bindings, pulled by `faster-whisper`) ships prebuilt PyPI FFmpeg native DLLs including `libx264` and `libx265`; keep `backend/.venv/` excluded from source distribution or use an LGPL-only FFmpeg build if redistributing compiled binary bundles.
 - **Frontend Packages (`frontend/package-lock.json`):** All 103 runtime and build packages (`MIT`, `ISC`, `Apache-2.0`, `BSD-3-Clause`, `0BSD`, `BlueOak-1.0.0`, plus build-time `MPL-2.0` `lightningcss`) contain zero GPL/AGPL dependencies.
+- **Models & Assets:** Ollama `qwen2.5:7b` (`Apache-2.0`), `faster-whisper-base.en` (`MIT`), Google Fonts `Space Grotesk` / `Inter` / `JetBrains Mono` (`SIL OFL-1.1`), `lucide-react` (`ISC`).
