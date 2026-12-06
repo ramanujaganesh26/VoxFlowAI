@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoxFlow AI — Voice Reception &amp; Outbound Call TestBench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #f4f7fa;
+      --surface: #ffffff;
+      --rail: #0f1b2d;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #dfe7f1;
+      --teal: #0f766e;
+      --teal-hover: #0d5f59;
+      --cobalt: #1d4ed8;
+      --cobalt-hover: #1e40af;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --amber-bg: #fef3c7;
+      --amber-line: #fde68a;
+      --amber-ink: #78350f;
+      --pstn-bg: #eff6ff;
+      --pstn-line: #bfdbfe;
+      --pstn-ink: #1e3a8a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: var(--rail);
+      color: #f8fafc;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--teal);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .top-links { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .top-link {
+      color: #e2e8f0;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .top-link:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+    .container { max-width: 1280px; margin: 22px auto; padding: 0 20px; }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .banner {
+      padding: 11px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid;
+    }
+    .banner-local { background: var(--amber-bg); color: var(--amber-ink); border-color: var(--amber-line); }
+    .banner-pstn { background: var(--pstn-bg); color: var(--pstn-ink); border-color: var(--pstn-line); }
+    .panel-body { padding: 18px; }
+    h1 {
+      margin: 0 0 4px;
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    select, input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--ink);
+    }
+    select:focus-visible, input:focus-visible, button:focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 150ms ease, opacity 150ms ease;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--teal); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--teal-hover); }
+    .btn-cobalt { background: var(--cobalt); color: #fff; }
+    .btn-cobalt:hover:not(:disabled) { background: var(--cobalt-hover); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+    .btn-secondary { background: #e2e8f0; color: var(--ink); }
+    .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+    .wave-frame {
+      margin-top: 14px;
+      border-radius: 10px;
+      background: var(--rail);
+      padding: 8px;
+      border: 1px solid #1e3352;
+    }
+    canvas { width: 100%; height: 68px; display: block; border-radius: 6px; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(95px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    @media (max-width: 540px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric-box {
+      background: var(--canvas);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .metric-label { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .metric-value {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .transcript-box {
+      margin-top: 14px;
+      background: var(--canvas);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .transcript {
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .msg {
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      max-width: 88%;
+      border: 1px solid var(--line);
+    }
+    .msg-assistant { background: #fff; align-self: flex-start; }
+    .msg-user { background: #ecfdf5; border-color: #a7f3d0; color: #064e3b; align-self: flex-end; }
+    .msg-meta {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .booking-pill {
+      display: inline-block;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 600;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+    .text-row { display: flex; gap: 8px; margin-top: 10px; }
+    .text-row input { flex: 1; }
+    .status-line { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2"/>
+          </svg>
+        </span>
+        <span>VoxFlow AI</span>
+      </div>
+      <div class="top-links">
+        <a class="top-link" href="/">Open Full Dashboard</a>
+        <a class="top-link" href="/docs">Swagger API</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="layout">
+      <!-- Local Browser TestBench -->
+      <section class="panel">
+        <div class="banner banner-local">
+          <span>LOCAL BROWSER VOICE TEST (FREE / NO TWILIO) — Browser Microphone + Faster-Whisper + Qwen2.5</span>
+          <span id="channelBadge">Channel: browser (Not a real PSTN telephone call)</span>
+        </div>
+
+        <div class="panel-body">
+          <h1>VoxFlow AI Voice Receptionist TestBench</h1>
+          <p class="subtitle">
+            Exercises the exact same FastAPI ReceptionistAgent and SQLite BookingEngine used by Twilio telephone webhooks.
+          </p>
+
+          <div class="grid">
+            <div>
+              <label for="businessSelect">Business Profile</label>
+              <select id="businessSelect"></select>
+            </div>
+            <div>
+              <label for="callerName">Caller Name (Optional)</label>
+              <input id="callerName" type="text" placeholder="e.g. Riya Sharma" />
+            </div>
+            <div>
+              <label for="sttMode">Speech Input Engine</label>
+              <select id="sttMode">
+                <option value="whisper">Local Faster-Whisper (Mic + Auto VAD)</option>
+                <option value="webspeech">Browser Web Speech API (Mic)</option>
+              </select>
+            </div>
+            <div>
+              <label for="ttsToggle">Spoken Output (Local Browser TTS)</label>
+              <select id="ttsToggle">
+                <option value="on" selected>Enabled (window.speechSynthesis)</option>
+                <option value="off">Muted (Text Only)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="startBtn" class="btn-primary">Start Browser Voice Call</button>
+            <button id="micBtn" class="btn-secondary" disabled>Start Listening (Mic)</button>
+            <button id="endBtn" class="btn-danger" disabled>End Call</button>
+            <span id="sessionMeta" class="status-line">Idle — no active call</span>
+          </div>
+
+          <div class="wave-frame">
+            <canvas id="waveform" width="760" height="68"></canvas>
+          </div>
+
+          <div class="metrics">
+            <div class="metric-box">
+              <div class="metric-label">STT Latency</div>
+              <div id="mStt" class="metric-value">-</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">LLM Latency</div>
+              <div id="mLlm" class="metric-value">-</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">TTS Latency</div>
+              <div id="mTts" class="metric-value">-</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Total Turn</div>
+              <div id="mTotal" class="metric-value">-</div>
+            </div>
+          </div>
+
+          <div id="bookingBadgeContainer"></div>
+
+          <div class="transcript-box">
+            <strong style="font-size:13px;">Live Conversation Transcript</strong>
+            <div id="transcript" class="transcript"></div>
+
+            <form id="utteranceForm" class="text-row">
+              <input id="utteranceInput" type="text" placeholder="Type a spoken utterance fallback when testing without a mic..." disabled />
+              <button id="sendTextBtn" type="submit" class="btn-primary" disabled>Send Turn</button>
+            </form>
+            <div id="statusBar" class="status-line">Ready.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Outbound PSTN Telephone Call Panel -->
+      <section class="panel" id="outboundPhonePanel">
+        <div class="banner banner-pstn">
+          <span>OUTBOUND TELEPHONE CALL (TWILIO PROGRAMMABLE VOICE) — Real PSTN Call via ngrok</span>
+          <span id="twilioReadyBadge">Checking Twilio readiness...</span>
+        </div>
+
+        <div class="panel-body">
+          <h1>Outbound Telephone Call TestBench</h1>
+          <p class="subtitle">
+            Manually initiates a real Twilio call strictly to your authorized verified test number and connects answered speech to Qwen2.5 + SQLite.
+          </p>
+
+          <div class="grid">
+            <div>
+              <label for="twilioBusinessSelect">Business Profile</label>
+              <select id="twilioBusinessSelect"></select>
+            </div>
+            <div>
+              <label for="twilioPhoneInput">Authorized Mobile Number (E.164)</label>
+              <input id="twilioPhoneInput" type="tel" placeholder="+91XXXXXXXXXX" />
+            </div>
+            <div>
+              <label for="adminApiKeyInput">Admin API Key (if required)</label>
+              <input id="adminApiKeyInput" type="password" placeholder="Optional X-API-Key" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="callPhoneBtn" class="btn-cobalt">Call My Phone</button>
+            <button id="hangupPhoneBtn" class="btn-danger" disabled>End Call</button>
+            <span id="twilioActionStatus" class="status-line">Manual initiation only — ready.</span>
+          </div>
+
+          <div class="metrics">
+            <div class="metric-box">
+              <div class="metric-label">Call Status</div>
+              <div id="twilioCallStatus" class="metric-value">idle</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Call SID</div>
+              <div id="twilioCallSid" class="metric-value" style="font-size:11px; word-break:break-all;">-</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Duration</div>
+              <div id="twilioCallDuration" class="metric-value">0s</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Booking Ref</div>
+              <div id="twilioBookingRef" class="metric-value">-</div>
+            </div>
+          </div>
+
+          <div id="twilioBookingBadgeContainer"></div>
+
+          <div class="transcript-box">
+            <strong style="font-size:13px;">Real Telephone Conversation Transcript (Twilio Gather / Say)</strong>
+            <div id="twilioTranscript" class="transcript"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const els = {
+      businessSelect: document.getElementById("businessSelect"),
+      callerName: document.getElementById("callerName"),
+      sttMode: document.getElementById("sttMode"),
+      ttsToggle: document.getElementById("ttsToggle"),
+      startBtn: document.getElementById("startBtn"),
+      micBtn: document.getElementById("micBtn"),
+      endBtn: document.getElementById("endBtn"),
+      sessionMeta: document.getElementById("sessionMeta"),
+      waveform: document.getElementById("waveform"),
+      transcript: document.getElementById("transcript"),
+      utteranceForm: document.getElementById("utteranceForm"),
+      utteranceInput: document.getElementById("utteranceInput"),
+      sendTextBtn: document.getElementById("sendTextBtn"),
+      statusBar: document.getElementById("statusBar"),
+      bookingBadgeContainer: document.getElementById("bookingBadgeContainer"),
+      mStt: document.getElementById("mStt"),
+      mLlm: document.getElementById("mLlm"),
+      mTts: document.getElementById("mTts"),
+      mTotal: document.getElementById("mTotal"),
+    };
+
+    let sessionUuid = null;
+    let turnSequence = 0;
+    let listening = false;
+    let mediaStream = null;
+    let audioCtx = null;
+    let analyser = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let speechRec = null;
+    let vadRafId = null;
+
+    function setStatus(msg) {
+      els.statusBar.textContent = msg;
+    }
+
+    function appendMessage(role, text, meta = "") {
+      const div = document.createElement("div");
+      div.className = `msg ${role === "user" ? "msg-user" : "msg-assistant"}`;
+      div.textContent = text;
+      if (meta) {
+        const m = document.createElement("div");
+        m.className = "msg-meta";
+        m.textContent = meta;
+        div.appendChild(m);
+      }
+      els.transcript.appendChild(div);
+      els.transcript.scrollTop = els.transcript.scrollHeight;
+    }
+
+    function drawIdleWaveform() {
+      const ctx = els.waveform.getContext("2d");
+      ctx.fillStyle = "#0f1b2d";
+      ctx.fillRect(0, 0, els.waveform.width, els.waveform.height);
+      ctx.strokeStyle = "#1e3352";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < els.waveform.width; x += 24) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, els.waveform.height);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#14b8a6";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, els.waveform.height / 2);
+      ctx.lineTo(els.waveform.width, els.waveform.height / 2);
+      ctx.stroke();
+    }
+
+    function speakLocalTTS(text, turnIndex) {
+      return new Promise((resolve) => {
+        if (els.ttsToggle.value !== "on" || !("speechSynthesis" in window)) {
+          els.mTts.textContent = "0 ms";
+          resolve(0);
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const started = performance.now();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "en-IN";
+        utter.rate = 1.02;
+        let firstSoundMs = null;
+        utter.onstart = () => {
+          firstSoundMs = Math.round(performance.now() - started);
+        };
+        utter.onend = async () => {
+          const ttsMs = firstSoundMs !== null ? firstSoundMs : Math.round(performance.now() - started);
+          els.mTts.textContent = `${ttsMs} ms`;
+          if (sessionUuid && turnIndex) {
+            fetch(`/api/v1/voice/sessions/${sessionUuid}/turns/${turnIndex}/tts-latency`, {
+              method: "POST",
+              headers: buildAdminHeaders(),
+              body: JSON.stringify({ tts_latency_ms: ttsMs }),
+            }).catch(() => {});
+          }
+          resolve(ttsMs);
+        };
+        utter.onerror = () => resolve(0);
+        window.speechSynthesis.speak(utter);
+      });
+    }
+
+    async function loadBusinesses() {
+      const res = await fetch("/api/v1/businesses");
+      const items = await res.json();
+      els.businessSelect.innerHTML = "";
+      const twilioSelect = document.getElementById("twilioBusinessSelect");
+      twilioSelect.innerHTML = "";
+      for (const b of items) {
+        const opt = document.createElement("option");
+        opt.value = b.slug;
+        opt.textContent = `${b.name} (${b.business_type})`;
+        els.businessSelect.appendChild(opt);
+        twilioSelect.appendChild(opt.cloneNode(true));
+      }
+    }
+
+    async function submitTurn(utteranceText, sttLatencyMs = null) {
+      if (!sessionUuid || !utteranceText.trim()) return;
+      turnSequence += 1;
+      appendMessage("user", utteranceText.trim(), sttLatencyMs !== null ? `STT: ${sttLatencyMs} ms` : "Typed fallback");
+      setStatus("Running Qwen2.5 receptionist & BookingEngine...");
+
+      const t0 = performance.now();
+      const res = await fetch(`/api/v1/voice/sessions/${sessionUuid}/turns`, {
+        method: "POST",
+        headers: buildAdminHeaders(),
+        body: JSON.stringify({
+          message: utteranceText.trim(),
+          turn_sequence: turnSequence,
+          stt_latency_ms: sttLatencyMs,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus(`Error: ${data.detail || "Turn failed"}`);
+        return;
+      }
+
+      const toolsUsed = (data.tool_executions || []).map((t) => t.tool_name).join(", ") || "none";
+      els.mStt.textContent = sttLatencyMs !== null ? `${sttLatencyMs} ms` : "0 ms";
+      els.mLlm.textContent = `${data.llm_latency_ms ?? data.latency_ms} ms`;
+
+      appendMessage(
+        "assistant",
+        data.assistant_message,
+        `Tools: ${toolsUsed} · LLM: ${data.llm_latency_ms ?? data.latency_ms} ms · Status: ${data.status}`
+      );
+
+      if (data.booking_reference) {
+        els.bookingBadgeContainer.textContent = "";
+        const pill = document.createElement("div");
+        pill.className = "booking-pill";
+        pill.textContent = `Confirmed SQLite Booking Reference: ${data.booking_reference}`;
+        els.bookingBadgeContainer.appendChild(pill);
+      }
+
+      const ttsMs = await speakLocalTTS(data.assistant_message, data.turn_index);
+      const totalMs = (sttLatencyMs || 0) + (data.latency_ms || Math.round(performance.now() - t0)) + ttsMs;
+      els.mTotal.textContent = `${totalMs} ms`;
+      setStatus(`Turn ${turnSequence} complete (${totalMs} ms total).`);
+    }
+
+    async function startCall() {
+      els.transcript.innerHTML = "";
+      els.bookingBadgeContainer.innerHTML = "";
+      turnSequence = 0;
+      const res = await fetch("/api/v1/voice/sessions", {
+        method: "POST",
+        headers: buildAdminHeaders(),
+        body: JSON.stringify({
+          business_slug: els.businessSelect.value || "aarogya-clinic",
+          channel: "browser",
+          caller_name: els.callerName.value.trim() || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus(`Failed to start session: ${data.detail}`);
+        return;
+      }
+      sessionUuid = data.session_uuid;
+      els.sessionMeta.textContent = `Active browser session: ${sessionUuid}`;
+      els.startBtn.disabled = true;
+      els.micBtn.disabled = false;
+      els.endBtn.disabled = false;
+      els.utteranceInput.disabled = false;
+      els.sendTextBtn.disabled = false;
+
+      appendMessage("assistant", data.assistant_message, `AI Disclosure Delivered • Channel: browser`);
+      await speakLocalTTS(data.assistant_message, 1);
+      setStatus("Browser voice session active. Click 'Start Listening (Mic)' or type below.");
+    }
+
+    async function endCall() {
+      stopListening();
+      if (!sessionUuid) return;
+      const res = await fetch(`/api/v1/voice/sessions/${sessionUuid}/end`, {
+        method: "POST",
+        headers: buildAdminHeaders(),
+        body: JSON.stringify({ reason: "caller_ended" }),
+      });
+      const data = await res.json();
+      appendMessage("assistant", `Session closed: ${data.summary}`, `Status: ${data.status}`);
+      sessionUuid = null;
+      els.startBtn.disabled = false;
+      els.micBtn.disabled = true;
+      els.endBtn.disabled = true;
+      els.utteranceInput.disabled = true;
+      els.sendTextBtn.disabled = true;
+      els.sessionMeta.textContent = "Call ended";
+      setStatus("Session persisted to SQLite.");
+    }
+
+    function stopListening() {
+      listening = false;
+      els.micBtn.textContent = "Start Listening (Mic)";
+      if (vadRafId) {
+        cancelAnimationFrame(vadRafId);
+        vadRafId = null;
+      }
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+      }
+      if (speechRec) {
+        try { speechRec.stop(); } catch {}
+        speechRec = null;
+      }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((t) => t.stop());
+        mediaStream = null;
+      }
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+      drawIdleWaveform();
+    }
+
+    async function startListening() {
+      if (listening) {
+        stopListening();
+        return;
+      }
+      if (els.sttMode.value === "webspeech") {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          setStatus("Web Speech API unavailable here; switch to Faster-Whisper or use text fallback.");
+          return;
+        }
+        listening = true;
+        els.micBtn.textContent = "Stop Listening";
+        const tStart = performance.now();
+        speechRec = new SR();
+        speechRec.lang = "en-IN";
+        speechRec.interimResults = false;
+        speechRec.onresult = async (ev) => {
+          const transcript = ev.results[0][0].transcript;
+          const sttMs = Math.round(performance.now() - tStart);
+          stopListening();
+          await submitTurn(transcript, sttMs);
+        };
+        speechRec.onerror = (ev) => {
+          setStatus(`SpeechRecognition error: ${ev.error}`);
+          stopListening();
+        };
+        speechRec.start();
+        setStatus("Listening via Web Speech API...");
+        return;
+      }
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        setStatus(`Microphone unavailable (${err.message}). Use text fallback below.`);
+        return;
+      }
+
+      listening = true;
+      els.micBtn.textContent = "Stop & Transcribe";
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioCtx.createMediaStreamSource(mediaStream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      source.connect(analyser);
+
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(mediaStream);
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) recordedChunks.push(ev.data);
+      };
+      mediaRecorder.onstop = async () => {
+        if (!recordedChunks.length) return;
+        const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+        const form = new FormData();
+        form.append("file", blob, "mic_turn.webm");
+        setStatus("Transcribing microphone audio locally with Faster-Whisper...");
+        const multipartHeaders = {};
+        const keyVal = document.getElementById("adminApiKeyInput").value.trim();
+        if (keyVal) multipartHeaders["X-API-Key"] = keyVal;
+        const res = await fetch("/api/v1/voice/transcribe", {
+          method: "POST",
+          headers: multipartHeaders,
+          body: form,
+        });
+        const data = await res.json();
+        if (res.ok && data.text) {
+          await submitTurn(data.text, data.stt_latency_ms);
+        } else {
+          setStatus(data.detail || "No speech detected in audio clip.");
+        }
+      };
+      mediaRecorder.start();
+
+      const buf = new Uint8Array(analyser.frequencyBinCount);
+      let speechStarted = false;
+      let silenceFrames = 0;
+      const ctx = els.waveform.getContext("2d");
+
+      function tick() {
+        if (!listening || !analyser) return;
+        analyser.getByteTimeDomainData(buf);
+        ctx.fillStyle = "#0f1b2d";
+        ctx.fillRect(0, 0, els.waveform.width, els.waveform.height);
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = "#14b8a6";
+        ctx.beginPath();
+
+        let sumSq = 0;
+        const slice = els.waveform.width / buf.length;
+        for (let i = 0; i < buf.length; i++) {
+          const norm = (buf[i] - 128) / 128;
+          sumSq += norm * norm;
+          const y = (norm * 0.45 + 0.5) * els.waveform.height;
+          if (i === 0) ctx.moveTo(0, y);
+          else ctx.lineTo(i * slice, y);
+        }
+        ctx.stroke();
+
+        const rms = Math.sqrt(sumSq / buf.length);
+        if (rms > 0.03) {
+          speechStarted = true;
+          silenceFrames = 0;
+        } else if (speechStarted) {
+          silenceFrames += 1;
+          if (silenceFrames > 75) {
+            stopListening();
+            return;
+          }
+        }
+        vadRafId = requestAnimationFrame(tick);
+      }
+      vadRafId = requestAnimationFrame(tick);
+      setStatus("Listening (auto VAD enabled — speak naturally or click Stop)...");
+    }
+
+    els.startBtn.addEventListener("click", startCall);
+    els.micBtn.addEventListener("click", startListening);
+    els.endBtn.addEventListener("click", endCall);
+    els.utteranceForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = els.utteranceInput.value;
+      if (!text.trim()) return;
+      els.utteranceInput.value = "";
+      await submitTurn(text, 0);
+    });
+
+    drawIdleWaveform();
+    loadBusinesses().catch(() => setStatus("Failed to load business profiles."));
+
+    // --- Outbound Telephone Call Panel (Twilio Programmable Voice) ---
+    const twilioEls = {
+      readyBadge: document.getElementById("twilioReadyBadge"),
+      businessSelect: document.getElementById("twilioBusinessSelect"),
+      phoneInput: document.getElementById("twilioPhoneInput"),
+      apiKeyInput: document.getElementById("adminApiKeyInput"),
+      callBtn: document.getElementById("callPhoneBtn"),
+      hangupBtn: document.getElementById("hangupPhoneBtn"),
+      actionStatus: document.getElementById("twilioActionStatus"),
+      callStatus: document.getElementById("twilioCallStatus"),
+      callSid: document.getElementById("twilioCallSid"),
+      duration: document.getElementById("twilioCallDuration"),
+      bookingRef: document.getElementById("twilioBookingRef"),
+      bookingBadge: document.getElementById("twilioBookingBadgeContainer"),
+      transcript: document.getElementById("twilioTranscript"),
+    };
+
+    let activeTwilioCallSid = null;
+    let twilioPollTimer = null;
+
+    function buildAdminHeaders() {
+      const headers = { "Content-Type": "application/json" };
+      const key = twilioEls.apiKeyInput.value.trim();
+      if (key) headers["X-API-Key"] = key;
+      return headers;
+    }
+
+    async function loadTwilioReadiness() {
+      try {
+        const res = await fetch("/api/v1/twilio/status");
+        const st = await res.json();
+        const ready = st.enabled && st.public_base_url_configured && st.outbound_test_enabled;
+        twilioEls.readyBadge.textContent = ready
+          ? `Ready (${st.voice_language} • ${st.authorized_test_numbers_count} authorized number)`
+          : `Config incomplete (enabled=${st.enabled}, ngrok=${st.public_base_url_configured}, outbound=${st.outbound_test_enabled})`;
+      } catch {
+        twilioEls.readyBadge.textContent = "Status unavailable";
+      }
+    }
+
+    function renderTwilioTranscript(turns) {
+      twilioEls.transcript.innerHTML = "";
+      for (const t of turns || []) {
+        const div = document.createElement("div");
+        div.className = `msg ${t.role === "user" ? "msg-user" : "msg-assistant"}`;
+        div.textContent = t.content;
+        const meta = document.createElement("div");
+        meta.className = "msg-meta";
+        const lat = t.llm_latency_ms ? ` • LLM: ${t.llm_latency_ms} ms` : "";
+        meta.textContent = `${t.role === "user" ? "Caller (Twilio Gather)" : "VoxFlow AI (Twilio Say)"}${lat}`;
+        div.appendChild(meta);
+        twilioEls.transcript.appendChild(div);
+      }
+      twilioEls.transcript.scrollTop = twilioEls.transcript.scrollHeight;
+    }
+
+    async function pollTwilioCallState() {
+      if (!activeTwilioCallSid) return;
+      try {
+        const res = await fetch(`/api/v1/twilio/voice/calls/${activeTwilioCallSid}`, {
+          headers: buildAdminHeaders(),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        twilioEls.callStatus.textContent = data.last_call_status || data.status || "active";
+        twilioEls.callSid.textContent = data.call_sid || activeTwilioCallSid;
+        twilioEls.duration.textContent = data.duration_seconds !== null && data.duration_seconds !== undefined
+          ? `${data.duration_seconds}s`
+          : "live";
+        twilioEls.bookingRef.textContent = data.booking_reference || "-";
+        if (data.booking_reference) {
+          twilioEls.bookingBadge.textContent = "";
+          const pill = document.createElement("div");
+          pill.className = "booking-pill";
+          pill.textContent = `Confirmed Telephone Booking Reference: ${data.booking_reference}`;
+          twilioEls.bookingBadge.appendChild(pill);
+        }
+        renderTwilioTranscript(data.turns);
+
+        if (data.status === "completed" || data.status === "disconnected") {
+          clearInterval(twilioPollTimer);
+          twilioPollTimer = null;
+          twilioEls.callBtn.disabled = false;
+          twilioEls.hangupBtn.disabled = true;
+          twilioEls.actionStatus.textContent = data.summary || `Call ended (${data.status}).`;
+        }
+      } catch {
+        // Ignore transient poll error while call is running
+      }
+    }
+
+    async function initiatePhoneCall() {
+      const toNumber = twilioEls.phoneInput.value.trim();
+      if (!toNumber) {
+        twilioEls.actionStatus.textContent = "Enter your authorized E.164 mobile number (e.g. +91XXXXXXXXXX).";
+        return;
+      }
+      twilioEls.callBtn.disabled = true;
+      twilioEls.bookingBadge.innerHTML = "";
+      twilioEls.transcript.innerHTML = "";
+      twilioEls.actionStatus.textContent = "Initiating Twilio outbound call...";
+
+      try {
+        const res = await fetch("/api/v1/twilio/voice/outbound-test", {
+          method: "POST",
+          headers: buildAdminHeaders(),
+          body: JSON.stringify({
+            to_number: toNumber,
+            business_slug: twilioEls.businessSelect.value || "aarogya-clinic",
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          twilioEls.actionStatus.textContent = `Rejected (${data.error_code || res.status}): ${data.detail}`;
+          twilioEls.callBtn.disabled = false;
+          return;
+        }
+        activeTwilioCallSid = data.call_sid;
+        twilioEls.callSid.textContent = data.call_sid;
+        twilioEls.callStatus.textContent = data.status;
+        twilioEls.duration.textContent = "0s";
+        twilioEls.bookingRef.textContent = "-";
+        twilioEls.hangupBtn.disabled = false;
+        twilioEls.actionStatus.textContent = "Call placed via Twilio. Answer your phone to speak with VoxFlow AI.";
+
+        await pollTwilioCallState();
+        if (twilioPollTimer) clearInterval(twilioPollTimer);
+        twilioPollTimer = setInterval(pollTwilioCallState, 1500);
+      } catch (err) {
+        twilioEls.actionStatus.textContent = `Network error: ${err.message}`;
+        twilioEls.callBtn.disabled = false;
+      }
+    }
+
+    async function hangupPhoneCall() {
+      if (!activeTwilioCallSid) return;
+      twilioEls.hangupBtn.disabled = true;
+      twilioEls.actionStatus.textContent = "Ending call via Twilio...";
+      try {
+        const res = await fetch(`/api/v1/twilio/voice/calls/${activeTwilioCallSid}/hangup`, {
+          method: "POST",
+          headers: buildAdminHeaders(),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          twilioEls.callStatus.textContent = data.last_call_status || data.status;
+          twilioEls.duration.textContent = data.duration_seconds !== null && data.duration_seconds !== undefined
+            ? `${data.duration_seconds}s`
+            : "-";
+          twilioEls.actionStatus.textContent = data.summary || "Call ended.";
+        }
+      } finally {
+        await pollTwilioCallState();
+        if (twilioPollTimer) {
+          clearInterval(twilioPollTimer);
+          twilioPollTimer = null;
+        }
+        twilioEls.callBtn.disabled = false;
+      }
+    }
+
+    twilioEls.callBtn.addEventListener("click", initiatePhoneCall);
+    twilioEls.hangupBtn.addEventListener("click", hangupPhoneCall);
+    loadTwilioReadiness();
+  </script>
+</body>
+</html>
